@@ -11,3 +11,5 @@ models/*.wrl
 # models and the printer's G-code, which the README shows pictures of instead.
 printed/*.glb
 printed/*.nc
+# What PartCAD keeps beside a package it has made a part of.
+.cache

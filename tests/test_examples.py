@@ -46,6 +46,15 @@ PACKAGES = [
 # What cannot be built without more than PartCAD: a KiCad board needs KiCad.
 NEEDS_KICAD = {("pcb", "part", "board")}
 
+# What is built only a window at a time: the whole print as its beads is
+# millions of triangles (see printed/partcad.yaml); 'gear-sparse-beads-cut' is a
+# window of the same field, and is built.
+TOO_BIG_TO_MESH = {("printed", "part", "gear-sparse-beads")}
+
+# What is a surface rather than a solid, and so has no volume to measure: a
+# KiCad model drawn as open shells, and a distance field meshed as triangles.
+SURFACES = {("models", "header"), ("printed", "gear-sparse-beads-cut")}
+
 
 def _declared():
     """(package, kind, name) of every object every package declares."""
@@ -120,12 +129,14 @@ def test_every_package_is_listed():
 def test_every_example_builds(ctx, package, kind, name):
     if (package, kind, name) in NEEDS_KICAD:
         pytest.skip("a KiCad board is built by KiCad; its hyperdrc checks are tested below")
+    if (package, kind, name) in TOO_BIG_TO_MESH:
+        pytest.skip("the whole print as its beads is millions of triangles; a window of it is built instead")
     if package == "container" and not _docker():
         pytest.skip("the examples in 'container' run in the plugin's image, and there is no container runtime here")
     measured = _measured(ctx, kind, "//%s:%s" % (package, name))
     lo, hi = measured["bbox"][:3], measured["bbox"][3:]
     assert all(b > a for a, b in zip(lo[:2], hi[:2])), measured["bbox"]
-    if kind == "part" and (package, name) != ("models", "header"):
+    if kind == "part" and (package, name) not in SURFACES:
         assert measured["volume"] > 0
 
 

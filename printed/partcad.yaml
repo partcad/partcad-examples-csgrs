@@ -138,3 +138,48 @@ parts:
     desc: The half of space below y = 0, as far as the gear goes.
     cuboid: [60, 30, 20]
     offset: [[0, -15, 3], [0, 0, 1], 0]
+
+  # The same sparse print kept as its beads rather than as its layers. A print
+  # with no type of its own is the B-rep of its layers: each layer's paths
+  # stroked as rectangles one line spacing wide, which tile it with no gap
+  # between neighbours and hold exactly what the printer feeds -- what weighing
+  # it and analysing it need, and why 'gear-sparse-cut' shows solid walls and
+  # skins. 'type: sdf' keeps it as a distance field of the beads themselves,
+  # each the stadium a nozzle lays, with the small voids where neighbours meet.
+  # 'pc cam --materialize //printed:gear-sparse-beads' writes that field as
+  # 'gear-sparse-beads.py'; meshing all of it is millions of triangles, which
+  # is why the picture below meshes a window of it.
+  gear-sparse-beads:
+    type: sdf
+    desc: The sparse print, kept as its beads.
+    manufacturing:
+      method: additive
+      source: gear
+      fff:
+        layerHeight: 0.2 mm
+        walls: 2
+        topLayers: 4
+        bottomLayers: 4
+        infill: 15%
+        infillPattern: grid
+
+  # A window of the beads round the tooth on +X, 10 x 2.5 mm, cut at y = 0: the
+  # same field, meshed only inside a box (the patch is applied to the script
+  # above before it runs), 0.07 mm fine -- a third of a layer.
+  gear-sparse-beads-cut:
+    type: sdf
+    path: gear-sparse-beads.py
+    desc: A window of the sparse print's beads round one tooth, cut at y = 0.
+    patch:
+      "show_object\\(print_\\)": "show_object(print_ & box((10.4, 2.5, 6.4), center=(13.2, -1.25, 3.0)))"
+    parameters:
+      step:
+        type: float
+        default: 0.07
+    render:
+      png:
+        style: shaded
+        viewport_origin: [8, 100, 30]
+        viewport_up: [0, 0, 1]
+        size: 1000x640
+        zoom: 1.6

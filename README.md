@@ -184,6 +184,18 @@ The allowable is PLA's yield strength, 50 MPa, at the deposited share and over a
 numbers as a comparison of two prints of this model rather than as the gear's strength: the peak sits where csgrs's
 faceted root meets the flank, a corner, and a finer mesh puts it higher.
 
+The print is kept two ways. A print with no type of its own is the B-rep of its layers: each layer's paths are
+stroked as rectangles one line spacing wide -- Slic3r's flow model, `s = w - h (1 - pi/4)` -- which tile the layer
+with no gap between neighbours and hold exactly what the printer feeds. That is what weighing and analysing a print
+need, and why `gear-sparse-cut` has solid walls and skins: only the gaps between infill lines are open. Kept as
+`type: sdf`, `gear-sparse-beads` is the beads themselves, each the stadium a nozzle lays, so a section shows every
+layer's ridge and the small voids where neighbouring beads meet: a few percent of a solid region's volume, about
+what micro-CT of printed PLA measures. That is millions of triangles for the whole gear, so `gear-sparse-beads-cut` meshes a window of
+the same field round one tooth; `pc cam --materialize //printed:gear-sparse-beads` writes the field
+(`gear-sparse-beads.py`).
+
+<img src="images/printed-gear-sparse-beads-cut.png" alt="A window of the sparse print kept as its beads: layer ridges, and voids between neighbouring beads in the skins" width="560">
+
 <table><tr>
 <td><img src="images/printed-gear-sparse-cut.png" alt="The sparse print cut in half: walls, skins and grid infill" width="280"></td>
 <td><img src="images/printed-fea-sparse.png" alt="Stress in the sparse print: past its allowable at the tooth's root" width="280"></td>
