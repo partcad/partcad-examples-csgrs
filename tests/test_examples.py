@@ -200,8 +200,8 @@ def test_the_infill_decides_whether_the_gear_holds(ctx, name, holds):
     # One gear, one load, two prints: the analysis sees the share of the design
     # each printer deposits, so the same stress fails the sparse print and is
     # within what the dense one may carry (see printed/partcad.yaml).
-    if not _docker() and not shutil.which("ccx"):
-        pytest.skip("the analysis needs CalculiX: a container runtime for its image, or 'ccx' on the PATH")
+    if not shutil.which("ccx") and (not _docker() or os.environ.get("PC_PYTHON_SANDBOX", "docker") != "docker"):
+        pytest.skip("the analysis needs CalculiX: 'ccx' on the PATH, or PartCAD's docker sandbox to run its image in")
     result = subprocess.run(
         [_pc(), "--no-ansi", "qual", "test", "-f", "fea", "//printed:%s" % name],
         cwd=ROOT,

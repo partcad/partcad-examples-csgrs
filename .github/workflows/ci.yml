@@ -53,4 +53,10 @@ jobs:
       - run: python -m pip install pytest pyyaml "${PARTCAD}"
       - name: Docker is here
         run: docker info --format '{{.ServerVersion}}'
+      # The printed gear's analyses run in the 'venv' sandbox above, as on a
+      # machine without Docker: they need CalculiX's solver on the PATH, and the
+      # system library the sandbox's gmsh is built against. Nothing the tests
+      # themselves import -- those are what PartCAD's sandbox runs.
+      - name: CalculiX and what gmsh needs
+        run: sudo apt-get update -q && sudo apt-get install -y -q --no-install-recommends calculix-ccx libglu1-mesa
       - run: python -m pytest -rs -v

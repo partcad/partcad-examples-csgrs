@@ -197,8 +197,8 @@ pc qual test -f fea //printed:gear-sparse   # fails
 pc qual test -f fea //printed:gear-dense    # passes
 ```
 
-The analyses need CalculiX: they run in its image where Docker is, or with its solver, `ccx`, on the `PATH`
-(`apt-get install calculix-ccx`). Each takes a few minutes and about 2.5 GB. The stress pictures are the models
+The analyses need CalculiX: they run in its image where PartCAD's `docker` sandbox is in use, or with its solver,
+`ccx`, on the `PATH` (`apt-get install calculix-ccx libglu1-mesa`: the second is what the sandbox's mesher needs). Each takes a few minutes and about 2.5 GB. The stress pictures are the models
 `pc cae` writes, coloured from blue to red at what each print may carry, so the two read on one scale; the cut is
 `pc render -t png`.
 
