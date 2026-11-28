@@ -7,3 +7,7 @@ __pycache__
 text/Bungee-Regular.ttf
 sketches/Bungee-Regular.ttf
 models/*.wrl
+# What 'pc cae' and 'pc cam' write beside the printed gear: the analyses' result
+# models and the printer's G-code, which the README shows pictures of instead.
+printed/*.glb
+printed/*.nc

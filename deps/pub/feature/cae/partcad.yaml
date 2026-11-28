@@ -1,0 +1,8 @@
+desc: Plugins that analyse parts (here, only CalculiX, which 'printed' is analysed with).
+
+dependencies:
+  # At the tip of its main branch, like the csgrs plugin beside it.
+  calculix:
+    type: git
+    url: https://github.com/partcad/partcad-cae-calculix
+    revision: main

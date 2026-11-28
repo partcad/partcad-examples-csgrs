@@ -1,0 +1,140 @@
+# What PartCAD does with a csgrs part once it has one: a gear designed by csgrs,
+# printed, cut open, and analysed under the load its mate puts on one tooth --
+# once printed sparse, once printed dense.
+desc: A csgrs gear, 3D printed at two infills, and analysed under a load on one tooth.
+
+materials:
+  pla:
+    formal: PLA
+    density: 1240               # kg/m^3
+    youngsModulus: 3.5e+9       # Pa
+    poissonsRatio: 0.36
+    yieldStrength: 5.0e+7       # Pa
+
+interfaces:
+  hub:
+    desc: |
+      The gear's 5 mm bore, on its shaft. A port is a point, and the analysis holds
+      the material within 'port_radius' of each one (5% of the part, 1.8 mm here):
+      twelve points 0.9 mm into the material round the bore, six round it at each
+      of two heights, hold a ring of it through the gear's width.
+    ports:
+      low-0: [[3.4, 0, -2], [0, 0, 1], 0]
+      low-60: [[1.7, 2.9445, -2], [0, 0, 1], 0]
+      low-120: [[-1.7, 2.9445, -2], [0, 0, 1], 0]
+      low-180: [[-3.4, 0, -2], [0, 0, 1], 0]
+      low-240: [[-1.7, -2.9445, -2], [0, 0, 1], 0]
+      low-300: [[1.7, -2.9445, -2], [0, 0, 1], 0]
+      high-0: [[3.4, 0, 2], [0, 0, 1], 0]
+      high-60: [[1.7, 2.9445, 2], [0, 0, 1], 0]
+      high-120: [[-1.7, 2.9445, 2], [0, 0, 1], 0]
+      high-180: [[-3.4, 0, 2], [0, 0, 1], 0]
+      high-240: [[-1.7, -2.9445, 2], [0, 0, 1], 0]
+      high-300: [[1.7, -2.9445, 2], [0, 0, 1], 0]
+
+  flank:
+    desc: Where a mating tooth touches this one -- on the flank, at the pitch circle.
+    ports:
+      flank:
+
+parts:
+  # The design: an involute spur gear from the csgrs plugin, module 2, 16 teeth,
+  # 6 mm wide, in PLA. Not made as it is: its prints are.
+  gear:
+    type: //pub/feature/cad/csgrs:gear
+    desc: A module-2, 16-tooth involute spur gear, 6 mm wide, with a 5 mm bore.
+    module: 2.0
+    teeth: 16
+    thickness: 6
+    bore: 5.0
+    # Three straight pieces per flank, not csgrs's eight: the analysis meshes
+    # every facet, and this is a mesh a laptop solves in minutes.
+    segments_per_flank: 3
+    manufacturable: false
+    parameters:
+      material:
+        type: string
+        default: ":pla"
+    implements:
+      # The bore's ports are about its axis, half way across the gear's width.
+      hub: [[0, 0, 3], [0, 0, 1], 0]
+      # The flank of the tooth on +X that faces +Y, where it crosses the pitch
+      # circle (r = 16 mm), half way across its width; Z out of the flank, along
+      # the involute's normal there.
+      flank: [[15.923257, 1.565213, 3], [-0.968644, 0.248453, 0], 90]
+
+  # The same gear as a filament printer makes it: two walls, four solid layers
+  # top and bottom, and the inside 15% full. No type and no file: PartCAD works
+  # out the printer's route and builds the print, bead by bead, from the design.
+  gear-sparse:
+    desc: The gear, printed with 15% infill.
+    manufacturing:
+      method: additive
+      source: gear
+      fff:
+        layerHeight: 0.2 mm
+        walls: 2
+        topLayers: 4
+        bottomLayers: 4
+        infill: 15%
+        infillPattern: grid
+    fea:
+      driven:
+        desc: Clamped at the hub, and driven by its mate with 50 N on one tooth
+        implementation: //pub/feature/cae/calculix:fea
+        fix: [hub]
+        load:
+          # 50 N along the line of action of an involute pair -- at the
+          # pressure angle, 20 degrees, to the pitch circle's tangent -- into the
+          # tooth: 0.75 N*m on the gear.
+          flank: [-12.4227 N, -48.4322 N, 0 N]
+        params:
+          mesh_size: 0.04       # of the gear's size; the facets make it finer at the teeth
+          # Colour against what this print may carry, not against its own peak:
+          # red is at its limit, so the two prints read on one scale.
+          scale_to_allowable: true
+
+  gear-dense:
+    desc: The gear, printed with 60% infill.
+    manufacturing:
+      method: additive
+      source: gear
+      fff:
+        layerHeight: 0.2 mm
+        walls: 2
+        topLayers: 4
+        bottomLayers: 4
+        infill: 60%
+        infillPattern: grid
+    fea:
+      driven:
+        desc: Clamped at the hub, and driven by its mate with 50 N on one tooth
+        implementation: //pub/feature/cae/calculix:fea
+        fix: [hub]
+        load:
+          flank: [-12.4227 N, -48.4322 N, 0 N]
+        params:
+          mesh_size: 0.04
+          scale_to_allowable: true
+
+  # A picture's worth of the sparse print: the half of it below y = 0, so the
+  # cut shows its walls, its solid skins and its grid infill.
+  gear-sparse-cut:
+    type: boolean
+    desc: The sparse print, cut in half along its axis.
+    operation: and
+    parts: [gear-sparse, half]
+    # Looked at from the side the cut faces, shaded, as the 3D view draws it.
+    render:
+      png:
+        style: shaded
+        viewport_origin: [25, 100, 55]
+        viewport_up: [0, 0, 1]
+        size: 1000x640
+        zoom: 1.35
+
+  half:
+    type: basic
+    desc: The half of space below y = 0, as far as the gear goes.
+    cuboid: [60, 30, 20]
+    offset: [[0, -15, 3], [0, 0, 1], 0]

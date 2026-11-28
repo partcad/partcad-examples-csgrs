@@ -8,8 +8,9 @@
 Each part, sketch and assembly of every package is built, and the ones whose
 size says whether they came out right are measured. What needs more than
 PartCAD and a network skips where it is missing: the examples in 'container'
-need a container runtime (they run in the plugin's image), and the board in
-'pcb' needs KiCad to be built -- its hyperdrc checks do not, and run anyway.
+need a container runtime (they run in the plugin's image), the board in 'pcb'
+needs KiCad to be built -- its hyperdrc checks do not, and run anyway -- and the
+analyses of the printed gear need CalculiX: its image, or 'ccx' on the PATH.
 
 Run it from the root of this repository, with a PartCAD that has sketchTypes
 (0.10.25 or newer) installed: `pytest`. The first run downloads the plugin, its
@@ -28,7 +29,19 @@ import yaml
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
-PACKAGES = ["gears", "lattices", "airfoils", "text", "raster", "models", "csg", "sketches", "container", "pcb"]
+PACKAGES = [
+    "gears",
+    "lattices",
+    "airfoils",
+    "text",
+    "raster",
+    "models",
+    "csg",
+    "sketches",
+    "container",
+    "pcb",
+    "printed",
+]
 
 # What cannot be built without more than PartCAD: a KiCad board needs KiCad.
 NEEDS_KICAD = {("pcb", "part", "board")}
@@ -180,3 +193,21 @@ def test_the_board_passes_hyperdrc(ctx):
     log = result.stdout + result.stderr
     assert result.returncode == 0, log
     assert "Qualification failed" not in log
+
+
+@pytest.mark.parametrize("name, holds", [("gear-sparse", False), ("gear-dense", True)])
+def test_the_infill_decides_whether_the_gear_holds(ctx, name, holds):
+    # One gear, one load, two prints: the analysis sees the share of the design
+    # each printer deposits, so the same stress fails the sparse print and is
+    # within what the dense one may carry (see printed/partcad.yaml).
+    if not _docker() and not shutil.which("ccx"):
+        pytest.skip("the analysis needs CalculiX: a container runtime for its image, or 'ccx' on the PATH")
+    result = subprocess.run(
+        [_pc(), "--no-ansi", "qual", "test", "-f", "fea", "//printed:%s" % name],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    log = result.stdout + result.stderr
+    assert (result.returncode == 0) == holds, log
+    assert ("safety factor" in log) != holds, log

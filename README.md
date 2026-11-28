@@ -20,6 +20,7 @@ PartCAD index gives it, `//pub/feature/cad/csgrs`, both here and inside the inde
 | [`sketches`](#sketches) | every sketch type, the ready-made `gear_outline`, and parts PartCAD extrudes from them |
 | [`pcb`](#pcb) | the `hyperdrc` qualification test on a KiCad board |
 | [`container`](#container) | the `_in_container` types, run in the plugin's image |
+| [`printed`](#printed) | what PartCAD does with a csgrs part: a gear printed at two infills, cut open, and analysed under load |
 
 It needs PartCAD 0.10.25 or newer: the first with `sketchTypes:`, and with `container:` for part and sketch types.
 
@@ -156,6 +157,50 @@ it is (`container:`) instead of in a Python sandbox: nothing installed on the ma
 every part whatever the machine. They need a container runtime (Docker), and fail without one where the plain types
 fall back. `pinion`, `lattice` and `block` are part types run that way, and `outline` a sketch type, which
 `gear_plate` extrudes.
+
+## printed
+
+What PartCAD does with a csgrs part once it has one. [`printed/partcad.yaml`](printed/partcad.yaml) declares:
+
+* `gear`, the design: a module-2, 16-tooth involute gear from the plugin's `gear` type, 6 mm wide, in PLA -- a
+  material the package declares with its density, stiffness and strength.
+* `gear-sparse` and `gear-dense`, that gear as a filament printer makes it: two walls, four solid layers top and
+  bottom, and grid infill at 15% and at 60%. Neither has a type or a file, only a `manufacturing:` section naming the
+  design and the printer's settings. PartCAD works out the printer's route -- `pc cam` writes it as G-code: 30 layers
+  and 936 mm of filament for the sparse one -- and builds the print from it, bead by bead. So the print weighs what
+  the printer deposits (2.8 g), and a section through it shows its walls, skins and infill: `gear-sparse-cut` is
+  that section.
+* `driven`, an analysis of each print: the gear held at its bore and driven by its mate with 50 N on one tooth, on
+  the flank where it crosses the pitch circle, along the line of action. CalculiX (`//pub/feature/cae/calculix`)
+  analyses the design with the material scaled to the share of it the printer deposits, so one stress meets two
+  allowables:
+
+| Print | Infill | Deposited | Peak stress | Allowable | `pc qual test -f fea` |
+|---|---|---|---|---|---|
+| `gear-sparse` | 15% | 52% | 20.8 MPa | 17.2 MPa | fails: 121% of it |
+| `gear-dense` | 60% | 71% | 20.8 MPa | 23.7 MPa | passes: 88% of it |
+
+The allowable is PLA's yield strength, 50 MPa, at the deposited share and over a safety factor of 1.5. Read the
+numbers as a comparison of two prints of this model rather than as the gear's strength: the peak sits where csgrs's
+faceted root meets the flank, a corner, and a finer mesh puts it higher.
+
+<table><tr>
+<td><img src="images/printed-gear-sparse-cut.png" alt="The sparse print cut in half: walls, skins and grid infill" width="280"></td>
+<td><img src="images/printed-fea-sparse.png" alt="Stress in the sparse print: past its allowable at the tooth's root" width="280"></td>
+<td><img src="images/printed-fea-dense.png" alt="Stress in the dense print: within its allowable" width="280"></td>
+</tr></table>
+
+```shell
+pc cam //printed:gear-sparse                # printed/gear-sparse.nc
+pc cae fea //printed:gear-sparse            # printed/gear-sparse.fea.driven.glb
+pc qual test -f fea //printed:gear-sparse   # fails
+pc qual test -f fea //printed:gear-dense    # passes
+```
+
+The analyses need CalculiX: they run in its image where Docker is, or with its solver, `ccx`, on the `PATH`
+(`apt-get install calculix-ccx`). Each takes a few minutes and about 2.5 GB. The stress pictures are the models
+`pc cae` writes, coloured from blue to red at what each print may carry, so the two read on one scale; the cut is
+`pc render -t png`.
 
 ## Tests
 
